@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Settings } from '@/repository';
 import { SetSystemSettingsDto } from './dto';
-import { CustomResponse } from '@/shared';
+import { CustomResponse, Logger } from '@/shared';
 
 @Injectable()
 export class SettingsService {
@@ -17,6 +17,12 @@ export class SettingsService {
     fixedCommission,
     blockRate,
   }: SetSystemSettingsDto): Promise<CustomResponse<void>> {
+    Logger.info('Setting system settings', {
+      commissionRate,
+      fixedCommission,
+      blockRate,
+    });
+
     const settings = await this.settingsRepository.findOne({
       select: ['id'],
       where: {},
@@ -27,6 +33,7 @@ export class SettingsService {
       settings.fixedCommissionA = fixedCommission;
       settings.blockRateD = blockRate;
       await this.settingsRepository.save(settings);
+      Logger.info('System settings updated successfully');
       return { status: 'success' };
     }
 
@@ -36,6 +43,7 @@ export class SettingsService {
       blockRateD: blockRate,
     });
 
+    Logger.info('System settings created successfully');
     return { status: 'success' };
   }
 }

@@ -7,6 +7,8 @@ import {
   calculateSystemFee,
   countAvailableAmount,
   CustomResponse,
+  ERRORS,
+  Logger,
   PaymentStatus,
 } from '@/shared';
 import { CompletePaymentDto, ProcessPaymentDto, SetPaymentDto } from './dto';
@@ -26,17 +28,27 @@ export class PaymentService {
     amount,
     shopId,
   }: SetPaymentDto): Promise<CustomResponse<{ id: number }>> {
+    Logger.info('Setting payment', { amount, shopId });
+
     const shop = await this.shopRepository.findOneBy({ id: shopId });
     if (!shop) {
-      throw new BadRequestException('Shop not found');
+      Logger.error('Shop not found', { shopId });
+      throw new BadRequestException(ERRORS.SHOP.NOT_FOUND);
     }
     const settings = await this.settingsRepository.findOneBy({});
     if (!settings) {
-      throw new BadRequestException('Settings not found');
+      Logger.error('Settings not found');
+      throw new BadRequestException(ERRORS.SETTINGS.NOT_FOUND);
     }
 
     if (settings.fixedCommissionA > amount) {
-      throw new BadRequestException('Amount is less than fixed commission');
+      Logger.error('Amount is less than fixed commission', {
+        amount,
+        fixedCommission: settings.fixedCommissionA,
+      });
+      throw new BadRequestException(
+        ERRORS.PAYMENT.AMOUNT_LESS_THAN_FIXED_COMMISSION,
+      );
     }
 
     try {
@@ -70,6 +82,12 @@ export class PaymentService {
       payment.updatedAt = new Date();
       const savedPayment = await this.paymentRepository.save(payment);
 
+      Logger.info('Payment created successfully', {
+        paymentId: savedPayment.id,
+        amount,
+        shopId,
+      });
+
       return {
         status: 'success',
         data: { id: savedPayment.id },
@@ -78,18 +96,23 @@ export class PaymentService {
       if (error instanceof Error) {
         throw new BadRequestException(error.message);
       }
-      throw new BadRequestException('Error setting payment');
+      throw new BadRequestException(ERRORS.PAYMENT.ERROR_SETTING);
     }
   }
 
   async process(body: ProcessPaymentDto): Promise<CustomResponse<number[]>> {
+    Logger.info('Processing payments', { paymentIds: body.ids });
+
     const payments = await this.paymentRepository.findBy({
       id: In(body.ids),
       status: PaymentStatus.RECEIVED,
     });
 
     if (payments.length === 0) {
-      throw new BadRequestException('No payments found');
+      Logger.error('No payments found for processing', {
+        paymentIds: body.ids,
+      });
+      throw new BadRequestException(ERRORS.PAYMENT.NOT_FOUND);
     }
 
     const result: number[] = [];
@@ -113,9 +136,14 @@ export class PaymentService {
         result.push(savedPayment.id);
       } catch (error) {
         if (error instanceof Error) {
-          console.log(error.message);
+          Logger.error('Error processing payment', {
+            paymentId: payment.id,
+            error: error.message,
+          });
         }
-        console.log('Error processing payment');
+        Logger.error(ERRORS.PAYMENT.ERROR_PROCESSING_SINGLE, {
+          paymentId: payment.id,
+        });
       }
     }
 
@@ -135,7 +163,7 @@ export class PaymentService {
       };
     }
 
-    throw new BadRequestException('Error processing payments');
+    throw new BadRequestException(ERRORS.PAYMENT.ERROR_PROCESSING);
   }
 
   async complete(body: CompletePaymentDto): Promise<CustomResponse<number[]>> {
@@ -145,7 +173,7 @@ export class PaymentService {
     });
 
     if (payments.length === 0) {
-      throw new BadRequestException('No payments found');
+      throw new BadRequestException(ERRORS.PAYMENT.NOT_FOUND);
     }
 
     const result: number[] = [];
@@ -169,9 +197,14 @@ export class PaymentService {
         result.push(savedPayment.id);
       } catch (error) {
         if (error instanceof Error) {
-          console.log(error.message);
+          Logger.error('Error processing payment', {
+            paymentId: payment.id,
+            error: error.message,
+          });
         }
-        console.log('Error processing payment');
+        Logger.error(ERRORS.PAYMENT.ERROR_PROCESSING_SINGLE, {
+          paymentId: payment.id,
+        });
       }
     }
 
@@ -191,6 +224,6 @@ export class PaymentService {
       };
     }
 
-    throw new BadRequestException('Error processing payments');
+    throw new BadRequestException(ERRORS.PAYMENT.ERROR_PROCESSING);
   }
 }

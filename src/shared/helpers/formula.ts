@@ -1,15 +1,15 @@
 import { PaymentStatus } from '../enums';
-import { tsTsxJsJsxRegex } from 'ts-loader/dist/constants';
+import { ERRORS } from '../errors';
 
 export const calculateAggregatorEarnings = (
   amount: number,
   shopCommissionRateC: number,
 ): number => {
   if (!Number.isInteger(amount)) {
-    throw new Error('Amount must be an integer');
+    throw new Error(ERRORS.VALIDATION.AMOUNT_MUST_BE_INTEGER);
   }
   if (shopCommissionRateC < 0 || shopCommissionRateC > 1) {
-    throw new Error('Commission rate must be between 0 and 1');
+    throw new Error(ERRORS.VALIDATION.COMMISSION_RATE_RANGE);
   }
   if (shopCommissionRateC === 0) {
     return 0;
@@ -23,16 +23,16 @@ export const calculateSystemFee = (
   commissionRateB: number,
 ): number => {
   if (!Number.isInteger(amount)) {
-    throw new Error('Amount must be an integer');
+    throw new Error(ERRORS.VALIDATION.AMOUNT_MUST_BE_INTEGER);
   }
   if (!Number.isInteger(fixedCommissionA)) {
-    throw new Error('Fixed Commission A must be an integer');
+    throw new Error(ERRORS.VALIDATION.FIXED_COMMISSION_MUST_BE_INTEGER);
   }
   if (commissionRateB < 0 || commissionRateB > 1) {
-    throw new Error('Commission rate must be between 0 and 1');
+    throw new Error(ERRORS.VALIDATION.COMMISSION_RATE_RANGE);
   }
   if (fixedCommissionA > amount) {
-    throw new Error('Fixed Commission A must be less than amount');
+    throw new Error(ERRORS.VALIDATION.FIXED_COMMISSION_LESS_THAN_AMOUNT);
   }
   return fixedCommissionA + Math.round(amount * commissionRateB);
 };
@@ -42,10 +42,10 @@ export const calculateBlockedPercent = (
   blockRateD: number,
 ): number => {
   if (!Number.isInteger(amount)) {
-    throw new Error('Amount must be an integer');
+    throw new Error(ERRORS.VALIDATION.AMOUNT_MUST_BE_INTEGER);
   }
   if (blockRateD < 0 || blockRateD > 1) {
-    throw new Error('Block rate must be between 0 and 1');
+    throw new Error(ERRORS.VALIDATION.BLOCK_RATE_RANGE);
   }
   if (blockRateD === 0) {
     return 0;
@@ -71,22 +71,22 @@ export const countAvailableAmount = ({
   blockRateD,
 }: ICountAvailableAmountArguments): number => {
   if (!Number.isInteger(amount)) {
-    throw new Error('Amount must be an integer');
+    throw new Error(ERRORS.VALIDATION.AMOUNT_MUST_BE_INTEGER);
   }
   if (!Number.isInteger(fixedCommissionA)) {
-    throw new Error('Fixed Commission A must be an integer');
+    throw new Error(ERRORS.VALIDATION.FIXED_COMMISSION_MUST_BE_INTEGER);
   }
   if (fixedCommissionA > amount) {
-    throw new Error('Fixed Commission A must be less than amount');
+    throw new Error(ERRORS.VALIDATION.FIXED_COMMISSION_LESS_THAN_AMOUNT);
   }
   if (commissionRateB < 0 || commissionRateB > 1) {
-    throw new Error('Commission rate must be between 0 and 1');
+    throw new Error(ERRORS.VALIDATION.COMMISSION_RATE_RANGE);
   }
   if (shopCommissionRateC < 0 || shopCommissionRateC > 1) {
-    throw new Error('Commission rate must be between 0 and 1');
+    throw new Error(ERRORS.VALIDATION.COMMISSION_RATE_RANGE);
   }
   if (blockRateD < 0 || blockRateD > 1) {
-    throw new Error('Block rate must be between 0 and 1');
+    throw new Error(ERRORS.VALIDATION.BLOCK_RATE_RANGE);
   }
 
   if (status === PaymentStatus.RECEIVED) {
@@ -105,7 +105,7 @@ export const countAvailableAmount = ({
     const result = amount - systemFee - aggregatorEarnings - blockedPercentD;
 
     if (result < 0) {
-      throw new Error('Amount is less than system fee');
+      throw new Error(ERRORS.VALIDATION.AMOUNT_LESS_THAN_SYSTEM_FEE);
     }
     return result;
   } else if (status === PaymentStatus.COMPLETED) {
@@ -121,12 +121,12 @@ export const countAvailableAmount = ({
     const result = amount - systemFee - aggregatorEarnings;
 
     if (result < 0) {
-      throw new Error('Amount is less than system fee');
+      throw new Error(ERRORS.VALIDATION.AMOUNT_LESS_THAN_SYSTEM_FEE);
     }
     return result;
   } else if (status === PaymentStatus.PAID) {
     return 0;
   }
 
-  throw new Error('Invalid status');
+  throw new Error(ERRORS.VALIDATION.INVALID_STATUS);
 };

@@ -2,10 +2,12 @@ import { Module } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { PaymentModule } from './features/payment';
-import { SettingsModule } from './features/settings';
-import { PayoutModule } from './features/payout';
-import { ShopModule } from './features/shop';
+import {
+  PaymentModule,
+  SettingsModule,
+  PayoutModule,
+  ShopModule,
+} from './features';
 
 @Module({
   imports: [
@@ -18,7 +20,7 @@ import { ShopModule } from './features/shop';
     PaymentModule,
     SettingsModule,
     PayoutModule,
-    ShopModule
+    ShopModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -1,21 +1,17 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
-import { Payment, Payout, Settings, Shop } from '@/repository';
+import { Payment, Payout, Shop } from '@/repository';
 import { PayPayoutDto } from './dto';
-import { PaymentStatus, CustomResponse } from '@/shared';
+import { PaymentStatus, CustomResponse, ERRORS, Logger } from '@/shared';
 
 @Injectable()
 export class PayoutService {
   constructor(
-    @InjectRepository(Payout)
-    private readonly payoutRepository: Repository<Payout>,
     @InjectRepository(Payment)
     private readonly paymentRepository: Repository<Payment>,
     @InjectRepository(Shop)
     private readonly shopRepository: Repository<Shop>,
-    @InjectRepository(Settings)
-    private readonly settingsRepository: Repository<Settings>,
     private readonly dataSource: DataSource,
   ) {}
 
@@ -27,10 +23,13 @@ export class PayoutService {
     }>
   > {
     try {
+      Logger.info('Processing payout', { shopId: body.shopId });
+
       const shop = await this.shopRepository.findOneBy({ id: body.shopId });
 
       if (!shop) {
-        throw new BadRequestException('Shop does not exist');
+        Logger.error('Shop does not exist', { shopId: body.shopId });
+        throw new BadRequestException(ERRORS.SHOP.DOES_NOT_EXIST);
       }
 
       const payments = await this.paymentRepository.findBy({
@@ -39,9 +38,10 @@ export class PayoutService {
       });
 
       if (payments.length === 0) {
-        throw new BadRequestException(
-          'No completed payments found for this shop',
-        );
+        Logger.error('No completed payments found for shop', {
+          shopId: body.shopId,
+        });
+        throw new BadRequestException(ERRORS.PAYOUT.NO_COMPLETED_PAYMENTS);
       }
 
       return await this.dataSource.transaction(async manager => {
@@ -80,6 +80,13 @@ export class PayoutService {
           totalAmount: totalAmount,
         });
 
+        Logger.info('Payout processed successfully', {
+          payoutId: savedPayout.id,
+          totalAmount,
+          paymentsCount: updatedPayments.length,
+          shopId: body.shopId,
+        });
+
         return {
           status: 'success',
           data: {
@@ -93,18 +100,24 @@ export class PayoutService {
       if (error instanceof BadRequestException) {
         throw error;
       }
-      throw new BadRequestException('Error processing payout');
+      Logger.error('Error processing payout', {
+        shopId: body.shopId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      throw new BadRequestException(ERRORS.PAYOUT.ERROR_PROCESSING);
     }
   }
 
   async balance(): Promise<CustomResponse<number>> {
-    const systemBalance = (await this.paymentRepository
+    const result = (await this.paymentRepository
       .createQueryBuilder('payment')
       .select('SUM(payment.systemFee)', 'balance')
       .where('payment.status IN (:...statuses)', {
         statuses: ['PAID', 'COMPLETED'],
       })
-      .getRawOne()) as number;
+      .getRawOne()) as { balance: number | null } | null;
+
+    const systemBalance = result?.balance || 0;
 
     return {
       status: 'success',

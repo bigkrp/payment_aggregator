@@ -1,6 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
 import { PayoutService } from './payout.service';
 import { Payment, Payout, Shop, Settings } from '@/repository';
 import { PaymentStatus } from '@/shared';
